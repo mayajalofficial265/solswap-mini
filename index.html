@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolSwap Mini — Quote & Route Check</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --card-2: #1a2333;
+      --text: #eef2f7;
+      --muted: #94a3b8;
+      --accent: #14f195;
+      --accent-2: #9945ff;
+      --danger: #f87171;
+      --warn: #fbbf24;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #172033 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 18px 14px 28px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
+
+    .brand h1 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .wallet-btn {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .wallet-btn.connected {
+      border-color: rgba(20, 241, 149, 0.45);
+      color: var(--accent);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      padding: 9px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .tab-btn.active.buy {
+      background: rgba(20, 241, 149, 0.16);
+      color: var(--accent);
+    }
+
+    .tab-btn.active.sell {
+      background: rgba(248, 113, 113, 0.16);
+      color: var(--danger);
+    }
+
+    .box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .mini-action {
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: rgba(20, 241, 149, 0.5);
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .quick-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 4px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .option-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .pill-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .pill-btn.active {
+      color: var(--text);
+      border-color: var(--accent);
+      background: rgba(20, 241, 149, 0.12);
+    }
+
+    .summary {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 14px;
+      font-size: 12px;
+    }
+
+    .summary-item {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      color: var(--muted);
+    }
+
+    .summary-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .summary-item strong {
+      color: var(--text);
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 8px;
+    }
+
+    .sec-btn {
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--card-2);
+      color: var(--text);
+    }
+
+    .action-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--accent);
+      color: #06110c;
+    }
+
+    .action-btn.sell-mode {
+      background: var(--danger);
+      color: #1c0707;
+    }
+
+    .status-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      line-height: 1.5;
+      background: rgba(20, 241, 149, 0.1);
+      border: 1px solid rgba(20, 241, 149, 0.25);
+      color: var(--text);
+      display: none;
+      word-break: break-word;
+    }
+
+    .status-box.warn {
+      background: rgba(251, 191, 36, 0.12);
+      border-color: rgba(251, 191, 36, 0.35);
+      color: #fde68a;
+    }
+
+    .disclaimer {
+      margin-top: 12px;
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <span class="dot"></span>
+        <h1>SolSwap Mini</h1>
+      </div>
+      <button id="walletBtn" class="wallet-btn" type="button">Connect Wallet</button>
+    </div>
+
+    <div class="tabs">
+      <button id="buyTab" class="tab-btn active buy" type="button">BUY Token</button>
+      <button id="sellTab" class="tab-btn sell" type="button">SELL Token</button>
+    </div>
+
+    <div class="box">
+      <div class="label-row">
+        <span>Token Mint / Contract Address</span>
+        <button id="clearMintBtn" class="mini-action" type="button">Clear</button>
+      </div>
+      <input id="mintInput" type="text" placeholder="Paste Solana token mint address..." />
+      <div class="label-row" style="margin-top: 6px; margin-bottom: 0;">
+        <span id="tokenTag">SOL → Token</span>
+        <span>Always verify Mint</span>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="label-row">
+        <span id="amountLabel">Amount to Spend (SOL)</span>
+        <span id="balHint">Wallet: Not Connected</span>
+      </div>
+      <input id="amountInput" type="number" step="0.01" min="0" value="0.5" />
+      <div id="quickButtons" class="quick-grid"></div>
+    </div>
+
+    <div class="option-row">
+      <span style="font-size: 12px; color: var(--muted);">Slippage</span>
+      <div class="pill-group">
+        <button class="pill-btn slip-btn" data-slip="0.5" type="button">0.5%</button>
+        <button class="pill-btn slip-btn active" data-slip="1" type="button">1%</button>
+        <button class="pill-btn slip-btn" data-slip="3" type="button">3%</button>
+      </div>
+    </div>
+
+    <div class="option-row">
+      <span style="font-size: 12px; color: var(--muted);">Execution Speed</span>
+      <div class="pill-group">
+        <button class="pill-btn speed-btn active" data-speed="normal" type="button">Normal (Low Fee)</button>
+        <button class="pill-btn speed-btn" data-speed="fast" type="button">Fast</button>
+      </div>
+    </div>
+
+    <div class="summary">
+      <div class="summary-item">
+        <span>Estimated Receive</span>
+        <strong id="estOut">Fetch Quote first</strong>
+      </div>
+      <div class="summary-item">
+        <span>Price Impact</span>
+        <strong id="impactPreview">—</strong>
+      </div>
+      <div class="summary-item">
+        <span>Route Hops</span>
+        <strong id="routePreview">—</strong>
+      </div>
+      <div class="summary-item">
+        <span>Platform Fee (0.5%)</span>
+        <strong id="feePreview">0.0025 SOL</strong>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button id="quoteBtn" class="sec-btn" type="button">Get Quote</button>
+      <button id="swapBtn" class="action-btn" type="button">Swap BUY</button>
+    </div>
+
+    <div id="statusBox" class="status-box"></div>
+
+    <p class="disclaimer">
+      নন-কাস্টোডিয়াল: প্রাইভেট কি কখনো চাওয়া বা সেভ করা হয় না। ক্রিপ্টো ট্রেডে নিজ দায়িত্বে ঝুঁকি বুঝে সিদ্ধান্ত নিন।
+    </p>
+  </div>
+
+  <script>
+    const SOL_MINT = "So11111111111111111111111111111111111111112";
+    const PLATFORM_FEE_BPS = 50; // 50 bps = 0.5%
+    const FEE_ACCOUNT_ADDRESS = ""; // লাইভ ফি কালেকশনের সময় নিজের Solana Fee Account অ্যাড্রেস বসান
+
+    const feeRate = PLATFORM_FEE_BPS / 10000;
+
+    let mode = "buy";
+    let walletProvider = null;
+    let walletAddress = null;
+    let slippage = 1;
+    let speed = "normal";
+    let latestQuote = null;
+    let isSwapping = false;
+
+    const walletBtn = document.getElementById("walletBtn");
+    const buyTab = document.getElementById("buyTab");
+    const sellTab = document.getElementById("sellTab");
+    const tokenTag = document.getElementById("tokenTag");
+    const amountLabel = document.getElementById("amountLabel");
+    const balHint = document.getElementById("balHint");
+    const amountInput = document.getElementById("amountInput");
+    const quickButtons = document.getElementById("quickButtons");
+    const estOut = document.getElementById("estOut");
+    const impactPreview = document.getElementById("impactPreview");
+    const routePreview = document.getElementById("routePreview");
+    const quoteBtn = document.getElementById("quoteBtn");
+    const swapBtn = document.getElementById("swapBtn");
+    const statusBox = document.getElementById("statusBox");
+    const feePreview = document.getElementById("feePreview");
+    const mintInput = document.getElementById("mintInput");
+    const clearMintBtn = document.getElementById("clearMintBtn");
+
+    function showStatus(html, isWarn = false) {
+      statusBox.style.display = "block";
+      statusBox.classList.toggle("warn", isWarn);
+      statusBox.innerHTML = html;
+    }
+
+    function shortAddr(addr) {
+      if (!addr) return "";
+      return `${addr.slice(0, 4)}...${addr.slice(-4)}`;
+    }
+
+    function getSolanaProvider() {
+      if (window.phantom?.solana?.isPhantom) return window.phantom.solana;
+      if (window.solflare?.isSolflare) return window.solflare;
+      if (window.solana) return window.solana;
+      return null;
+    }
+
+    function updateWalletUI() {
+      if (walletAddress) {
+        walletBtn.classList.add("connected");
+        walletBtn.textContent = `${shortAddr(walletAddress)} ×`;
+        balHint.textContent = mode === "buy" ? "Connected (SOL)" : "Connected (Tokens)";
+      } else {
+        walletBtn.classList.remove("connected");
+        walletBtn.textContent = "Connect Wallet";
+        balHint.textContent = "Wallet: Not Connected";
+      }
+    }
+
+    function resetQuotePreview() {
+      latestQuote = null;
+      estOut.textContent = "Fetch Quote first";
+      impactPreview.textContent = "—";
+      routePreview.textContent = "—";
+    }
+
+    async function toggleWallet() {
+      if (walletAddress && walletProvider) {
+        try {
+          if (typeof walletProvider.disconnect === "function") {
+            await walletProvider.disconnect();
+          }
+        } catch (e) {}
+        walletAddress = null;
+        updateWalletUI();
+        showStatus("ওয়ালেট ডিসকানেক্ট করা হয়েছে।");
+        return;
+      }
+
+      const provider = getSolanaProvider();
+      if (!provider) {
+        showStatus(
+          "Solana ওয়ালেট (যেমন Phantom বা Solflare) পাওয়া যায়নি। মোবাইলে হলে ওয়ালেটের ইন-অ্যাপ ব্রাউজার থেকে এই পেজ খুলুন।",
+          true
+        );
+        return;
+      }
+
+      try {
+        const resp = await provider.connect();
+        walletProvider = provider;
+        walletAddress = resp?.publicKey?.toString() || provider?.publicKey?.toString() || null;
+        updateWalletUI();
+        if (walletAddress) {
+          showStatus(`ওয়ালেট কানেক্ট হয়েছে: <strong>${shortAddr(walletAddress)}</strong>`);
+        }
+      } catch (err) {
+        showStatus("ওয়ালেট কানেক্ট বাতিল করা হয়েছে বা সম্পন্ন হয়নি।", true);
+      }
+    }
+
+    function renderQuickButtons() {
+      quickButtons.innerHTML = "";
+      const presets = mode === "buy" ? ["0.1", "0.5", "1", "2"] : ["25%", "50%", "75%", "100%"];
+      presets.forEach((val) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "quick-btn";
+        btn.textContent = val;
+        btn.addEventListener("click", () => {
+          if (mode === "buy") {
+            amountInput.value = val;
+          } else {
+            const pct = parseFloat(val);
+            amountInput.value = ((1000 * pct) / 100).toFixed(0);
+          }
+          resetQuotePreview();
+          updateSummary();
+        });
+        quickButtons.appendChild(btn);
+      });
+    }
+
+    function updateSummary() {
+      const raw = parseFloat(amountInput.value) || 0;
+      const fee = raw * feeRate;
+
+      if (mode === "buy") {
+        feePreview.textContent = `${fee.toFixed(4)} SOL`;
+      } else {
+        feePreview.textContent = `${fee.toFixed(2)} Tokens`;
+      }
+    }
+
+    function setMode(newMode) {
+      mode = newMode;
+      resetQuotePreview();
+
+      buyTab.classList.toggle("active", mode === "buy");
+      sellTab.classList.toggle("active", mode === "sell");
+      swapBtn.classList.toggle("sell-mode", mode === "sell");
+
+      if (mode === "buy") {
+        tokenTag.textContent = "SOL → Token";
+        amountLabel.textContent = "Amount to Spend (SOL)";
+        amountInput.value = "0.5";
+        swapBtn.textContent = "Swap BUY";
+      } else {
+        tokenTag.textContent = "Token → SOL";
+        amountLabel.textContent = "Amount to Sell (Tokens)";
+        amountInput.value = "500";
+        swapBtn.textContent = "Swap SELL";
+      }
+      updateWalletUI();
+      renderQuickButtons();
+      updateSummary();
+    }
+
+    async function fetchJupiterQuote() {
+      const mint = mintInput.value.trim();
+      const amt = parseFloat(amountInput.value) || 0;
+
+      if (!mint) {
+        showStatus("আগে একটি Token Mint / Contract Address দিন।", true);
+        return null;
+      }
+      if (amt <= 0) {
+        showStatus("সঠিক পরিমাণ (Amount) লিখুন।", true);
+        return null;
+      }
+
+      const inputMint = mode === "buy" ? SOL_MINT : mint;
+      const outputMint = mode === "buy" ? mint : SOL_MINT;
+      const rawUnits = mode === "buy" ? Math.floor(amt * 1e9) : Math.floor(amt * 1e6);
+      const slippageBps = Math.round(slippage * 100);
+
+      const url =
+        `https://quote-api.jup.ag/v6/quote?inputMint=${encodeURIComponent(inputMint)}` +
+        `&outputMint=${encodeURIComponent(outputMint)}` +
+        `&amount=${rawUnits}` +
+        `&slippageBps=${slippageBps}`;
+
+      showStatus("Jupiter থেকে লাইভ Quote ও Route যাচাই করা হচ্ছে...");
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) {
+          throw new Error("Quote পাওয়া যায়নি বা এই টোকেনের পর্যাপ্ত লিকুইডিটি রুট নেই।");
+        }
+        const data = await res.json();
+        if (!data || !data.outAmount) {
+          throw new Error("এই টোকেনের জন্য কোনো সোয়াপ রুট পাওয়া যায়নি।");
+        }
+
+        latestQuote = data;
+
+        if (mode === "buy") {
+          const approxTokens = Number(data.outAmount) / 1e6;
+          estOut.textContent = `~${approxTokens.toLocaleString(undefined, { maximumFractionDigits: 4 })} Tokens`;
+        } else {
+          const approxSol = Number(data.outAmount) / 1e9;
+          estOut.textContent = `~${approxSol.toFixed(4)} SOL`;
+        }
+
+        const impactPct = data.priceImpactPct ? (parseFloat(data.priceImpactPct) * 100).toFixed(2) : "0.00";
+        impactPreview.textContent = `${impactPct}%`;
+
+        const hopsCount = Array.isArray(data.routePlan) ? data.routePlan.length : 1;
+        routePreview.textContent = `${hopsCount} ${hopsCount > 1 ? "Hops" : "Hop"}`;
+
+        if (parseFloat(impactPct) >= 5) {
+          showStatus(
+            `<strong>সতর্কতা: Price Impact ${impactPct}%!</strong><br>` +
+            `লিকুইডিটি কম থাকায় প্রাইস ইমপ্যাক্ট বেশি—লস এড়াতে অ্যামাউন্ট বা স্লিপেজ যাচাই করুন।`,
+            true
+          );
+        } else {
+          showStatus(
+            `<strong>Quote প্রস্তুত!</strong><br>` +
+            `Est. Receive: <strong>${estOut.textContent}</strong> | Impact: <strong>${impactPct}%</strong> | Route: <strong>${routePreview.textContent}</strong>`
+          );
+        }
+
+        return data;
+      } catch (err) {
+        resetQuotePreview();
+        showStatus(err.message || "Quote আনতে সমস্যা হয়েছে। সঠিক Mint অ্যাড্রেস দিয়ে আবার চেষ্টা করুন।", true);
+        return null;
+      }
+    }
+
+    function base64ToUint8Array(base64) {
+      const binaryString = atob(base64);
+      const len = binaryString.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      return bytes;
+    }
+
+    async function executeSwap() {
+      if (isSwapping) return;
+
+      if (!walletAddress || !walletProvider) {
+        showStatus("আগে Connect Wallet বাটনে ক্লিক করে আপনার Solana ওয়ালেট কানেক্ট করুন।", true);
+        return;
+      }
+
+      const quote = latestQuote || (await fetchJupiterQuote());
+      if (!quote) return;
+
+      isSwapping = true;
+      swapBtn.disabled = true;
+
+      try {
+        showStatus("১/২: Swap Transaction তৈরি হচ্ছে...");
+
+        const swapBody = {
+          quoteResponse: quote,
+          userPublicKey: walletAddress,
+          wrapAndUnwrapSol: true,
+          dynamicComputeUnitLimit: true,
+          prioritizationFeeLamports:
+            speed === "fast"
+              ? { priorityLevelWithMaxLamports: { maxLamports: 1000000, priorityLevel: "high" } }
+              : { priorityLevelWithMaxLamports: { maxLamports: 200000, priorityLevel: "medium" } }
+        };
+
+        if (FEE_ACCOUNT_ADDRESS && PLATFORM_FEE_BPS > 0) {
+          swapBody.feeAccount = FEE_ACCOUNT_ADDRESS;
+        }
+
+        const swapRes = await fetch("https://quote-api.jup.ag/v6/swap", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(swapBody)
+        });
+
+        if (!swapRes.ok) {
+          throw new Error("Swap transaction তৈরি করা যায়নি। পরে আবার চেষ্টা করুন।");
+        }
+
+        const swapData = await swapRes.json();
+        if (!swapData?.swapTransaction) {
+          throw new Error("Transaction ডেটা পাওয়া যায়নি।");
+        }
+
+        const txBytes = base64ToUint8Array(swapData.swapTransaction);
+
+        showStatus("২/২: অনুগ্রহ করে আপনার ওয়ালেটে ট্রানজেকশন Approve/Sign করুন...");
+
+        if (typeof walletProvider.signAndSendTransaction === "function") {
+          const result = await walletProvider.signAndSendTransaction({
+            version: 0,
+            serialize: () => txBytes
+          });
+          const sig = result?.signature || result;
+          showStatus(
+            `<strong>ট্রানজেকশন পাঠানো হয়েছে!</strong><br>` +
+            `Signature: <code>${sig}</code><br>` +
+            `নিরাপদ নন-কাস্টোডিয়াল ফ্লোতে আপনার ওয়ালেট থেকেই সাইন সম্পন্ন হয়েছে।`
+          );
+        } else {
+          showStatus(
+            "ট্রানজেকশন প্রস্তুত হয়েছে, কিন্তু এই ওয়ালেট প্রোভাইডারে <code>signAndSendTransaction</code> সাপোর্ট পাওয়া যায়নি।",
+            true
+          );
+        }
+      } catch (err) {
+        showStatus(
+          `ট্রানজেকশন বাতিল বা ব্যর্থ হয়েছে: ${err?.message || "অজানা ত্রুটি"}`,
+          true
+        );
+      } finally {
+        isSwapping = false;
+        swapBtn.disabled = false;
+      }
+    }
+
+    clearMintBtn.addEventListener("click", () => {
+      mintInput.value = "";
+      resetQuotePreview();
+      mintInput.focus();
+    });
+
+    walletBtn.addEventListener("click", toggleWallet);
+    buyTab.addEventListener("click", () => setMode("buy"));
+    sellTab.addEventListener("click", () => setMode("sell"));
+
+    amountInput.addEventListener("input", () => {
+      resetQuotePreview();
+      updateSummary();
+    });
+
+    mintInput.addEventListener("input", resetQuotePreview);
+
+    document.querySelectorAll(".slip-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".slip-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        slippage = parseFloat(btn.dataset.slip);
+        resetQuotePreview();
+      });
+    });
+
+    document.querySelectorAll(".speed-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".speed-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        speed = btn.dataset.speed;
+        updateSummary();
+      });
+    });
+
+    quoteBtn.addEventListener("click", fetchJupiterQuote);
+    swapBtn.addEventListener("click", executeSwap);
+
+    window.addEventListener("load", async () => {
+      const provider = getSolanaProvider();
+      if (provider && typeof provider.connect === "function") {
+        try {
+          const resp = await provider.connect({ onlyIfTrusted: true });
+          if (resp?.publicKey) {
+            walletProvider = provider;
+            walletAddress = resp.publicKey.toString();
+            updateWalletUI();
+          }
+        } catch (e) {}
+      }
+    });
+
+    renderQuickButtons();
+    updateSummary();
+    updateWalletUI();
+  </script>
+</body>
+</html>
