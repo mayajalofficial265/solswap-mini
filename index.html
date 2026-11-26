@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SolSwap Mini — Quote & Route Check</title>
+  <script src="https://unpkg.com/@solana/web3.js@1.95.3/lib/index.iife.min.js"></script>
   <style>
     :root {
       --bg: #0b0f17;
@@ -698,11 +699,13 @@
 
         showStatus("২/২: অনুগ্রহ করে আপনার ওয়ালেটে ট্রানজেকশন Approve/Sign করুন...");
 
+        const web3Lib = window.solanaWeb3;
+        const txToSend = web3Lib?.VersionedTransaction
+          ? web3Lib.VersionedTransaction.deserialize(txBytes)
+          : { serialize: () => txBytes };
+
         if (typeof walletProvider.signAndSendTransaction === "function") {
-          const result = await walletProvider.signAndSendTransaction({
-            version: 0,
-            serialize: () => txBytes
-          });
+          const result = await walletProvider.signAndSendTransaction(txToSend);
           const sig = result?.signature || result;
           showStatus(
             `<strong>ট্রানজেকশন পাঠানো হয়েছে!</strong><br>` +
