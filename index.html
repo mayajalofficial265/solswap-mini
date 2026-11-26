@@ -324,7 +324,7 @@
         <span id="amountLabel">Amount to Spend (SOL)</span>
         <span id="balHint">Wallet: Not Connected</span>
       </div>
-      <input id="amountInput" type="number" step="0.01" min="0" value="0.5" />
+      <input id="amountInput" type="number" step="0.01" min="0" value="0.01" />
       <div id="quickButtons" class="quick-grid"></div>
     </div>
 
@@ -360,7 +360,7 @@
       </div>
       <div class="summary-item">
         <span>Platform Fee (0.5%)</span>
-        <strong id="feePreview">0.0025 SOL</strong>
+        <strong id="feePreview">0.0001 SOL</strong>
       </div>
     </div>
 
@@ -380,6 +380,16 @@
     const SOL_MINT = "So11111111111111111111111111111111111111112";
     const PLATFORM_FEE_BPS = 50; // 50 bps = 0.5%
     const FEE_ACCOUNT_ADDRESS = ""; // লাইভ ফি কালেকশনের সময় নিজের Solana Fee Account অ্যাড্রেস বসান
+
+    const QUOTE_ENDPOINTS = [
+      "https://lite-api.jup.ag/swap/v1/quote",
+      "https://quote-api.jup.ag/v6/quote"
+    ];
+
+    const SWAP_ENDPOINTS = [
+      "https://lite-api.jup.ag/swap/v1/swap",
+      "https://quote-api.jup.ag/v6/swap"
+    ];
 
     const feeRate = PLATFORM_FEE_BPS / 10000;
 
@@ -483,7 +493,7 @@
 
     function renderQuickButtons() {
       quickButtons.innerHTML = "";
-      const presets = mode === "buy" ? ["0.1", "0.5", "1", "2"] : ["25%", "50%", "75%", "100%"];
+      const presets = mode === "buy" ? ["0.01", "0.02", "0.05", "0.1"] : ["25%", "50%", "75%", "100%"];
       presets.forEach((val) => {
         const btn = document.createElement("button");
         btn.type = "button";
@@ -525,17 +535,35 @@
       if (mode === "buy") {
         tokenTag.textContent = "SOL → Token";
         amountLabel.textContent = "Amount to Spend (SOL)";
-        amountInput.value = "0.5";
+        amountInput.value = "0.01";
         swapBtn.textContent = "Swap BUY";
       } else {
         tokenTag.textContent = "Token → SOL";
         amountLabel.textContent = "Amount to Sell (Tokens)";
-        amountInput.value = "500";
+        amountInput.value = "100";
         swapBtn.textContent = "Swap SELL";
       }
       updateWalletUI();
       renderQuickButtons();
       updateSummary();
+    }
+
+    async function fetchFromEndpoints(endpoints, buildRequest) {
+      let lastError = null;
+      for (const baseUrl of endpoints) {
+        try {
+          const { url, options } = buildRequest(baseUrl);
+          const res = await fetch(url, options);
+          if (!res.ok) {
+            lastError = new Error(`HTTP ${res.status}`);
+            continue;
+          }
+          return await res.json();
+        } catch (err) {
+          lastError = err;
+        }
+      }
+      throw lastError || new Error("নেটওয়ার্ক বা API এন্ডপয়েন্ট থেকে সাড়া পাওয়া যায়নি।");
     }
 
     async function fetchJupiterQuote() {
@@ -556,20 +584,17 @@
       const rawUnits = mode === "buy" ? Math.floor(amt * 1e9) : Math.floor(amt * 1e6);
       const slippageBps = Math.round(slippage * 100);
 
-      const url =
-        `https://quote-api.jup.ag/v6/quote?inputMint=${encodeURIComponent(inputMint)}` +
-        `&outputMint=${encodeURIComponent(outputMint)}` +
-        `&amount=${rawUnits}` +
-        `&slippageBps=${slippageBps}`;
-
-      showStatus("Jupiter থেকে লাইভ Quote ও Route যাচাই করা হচ্ছে...");
+      showStatus("লাইভ Quote ও Route যাচাই করা হচ্ছে...");
 
       try {
-        const res = await fetch(url);
-        if (!res.ok) {
-          throw new Error("Quote পাওয়া যায়নি বা এই টোকেনের পর্যাপ্ত লিকুইডিটি রুট নেই।");
-        }
-        const data = await res.json();
+        const data = await fetchFromEndpoints(QUOTE_ENDPOINTS, (baseUrl) => ({
+          url:
+            `${baseUrl}?inputMint=${encodeURIComponent(inputMint)}` +
+            `&outputMint=${encodeURIComponent(outputMint)}` +
+            `&amount=${rawUnits}` +
+            `&slippageBps=${slippageBps}`
+        }));
+
         if (!data || !data.outAmount) {
           throw new Error("এই টোকেনের জন্য কোনো সোয়াপ রুট পাওয়া যায়নি।");
         }
@@ -606,7 +631,10 @@
         return data;
       } catch (err) {
         resetQuotePreview();
-        showStatus(err.message || "Quote আনতে সমস্যা হয়েছে। সঠিক Mint অ্যাড্রেস দিয়ে আবার চেষ্টা করুন।", true);
+        showStatus(
+          `Quote আনতে সমস্যা হয়েছে (${err?.message || "Failed to fetch"})। ইন্টারনেট/DNS বা Mint অ্যাড্রেস যাচাই করে আবার চেষ্টা করুন।`,
+          true
+        );
         return null;
       }
     }
@@ -653,17 +681,15 @@
           swapBody.feeAccount = FEE_ACCOUNT_ADDRESS;
         }
 
-        const swapRes = await fetch("https://quote-api.jup.ag/v6/swap", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(swapBody)
-        });
+        const swapData = await fetchFromEndpoints(SWAP_ENDPOINTS, (baseUrl) => ({
+          url: baseUrl,
+          options: {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(swapBody)
+          }
+        }));
 
-        if (!swapRes.ok) {
-          throw new Error("Swap transaction তৈরি করা যায়নি। পরে আবার চেষ্টা করুন।");
-        }
-
-        const swapData = await swapRes.json();
         if (!swapData?.swapTransaction) {
           throw new Error("Transaction ডেটা পাওয়া যায়নি।");
         }
