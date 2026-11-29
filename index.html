@@ -1,57 +1,481 @@
+
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>SolSwap Mini</title>
 <script src="https://unpkg.com/@solana/web3.js@1.95.3/lib/index.iife.min.js"></script>
 <style>
-:root{--bg:#0b0f17;--card:#131a26;--card2:#1a2333;--text:#eef2f7;--muted:#94a3b8;--accent:#14f195;--purple:#9945ff;--danger:#f87171;--warn:#fbbf24;--border:rgba(255,255,255,.08)}*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}body{background:radial-gradient(circle at top,#172033 0%,var(--bg) 60%);color:var(--text);min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:18px 14px 28px}.app{width:100%;max-width:420px;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:16px;box-shadow:0 20px 50px #0007}.topbar,.brand,.label-row,.option-row,.summary-item{display:flex;justify-content:space-between;align-items:center;gap:8px}.topbar{margin-bottom:14px}.brand{justify-content:flex-start}.dot{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--purple))}.brand h1{font-size:16px}.wallet-btn,.pill-btn,.quick-btn,.sec-btn{background:var(--card2);color:var(--text);border:1px solid var(--border);cursor:pointer}.wallet-btn{padding:8px 12px;border-radius:12px;font-size:12px}.wallet-btn.connected{color:var(--accent);border-color:#14f19573}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--bg);padding:4px;border-radius:14px;margin-bottom:14px}.tab-btn{padding:9px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-weight:700;cursor:pointer}.tab-btn.active.buy{background:#14f19529;color:var(--accent)}.tab-btn.active.sell{background:#f8717129;color:var(--danger)}.box{background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:12px}.label-row{font-size:12px;color:var(--muted);margin-bottom:6px}.mini-action{background:transparent;border:0;color:var(--accent);cursor:pointer}input{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 12px;font-size:14px;outline:none}input:focus{border-color:#14f19580}.quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.quick-btn{padding:7px 4px;border-radius:9px;font-size:12px}.quick-btn:disabled{opacity:.4}.option-row{margin-bottom:10px;font-size:12px;color:var(--muted)}.pill-group{display:flex;gap:6px}.pill-btn{padding:5px 9px;border-radius:8px;font-size:12px}.pill-btn.active{color:var(--text);border-color:var(--accent);background:#14f1951f}.summary{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:14px;font-size:12px}.summary-item{align-items:flex-start;margin-bottom:7px;color:var(--muted)}.summary-item:last-child{margin:0}.summary-item strong{color:var(--text);text-align:right;max-width:65%;overflow-wrap:anywhere}.btn-row{display:grid;grid-template-columns:1fr 1.25fr;gap:8px}.sec-btn,.action-btn{padding:12px;border-radius:14px;font-size:13px;font-weight:700}.action-btn{width:100%;border:0;background:var(--accent);color:#06110c;cursor:pointer}.action-btn.sell-mode{background:var(--danger);color:#1c0707}.sec-btn:disabled,.action-btn:disabled{opacity:.5;cursor:not-allowed}.status-box{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:12px;line-height:1.5;background:#14f1951a;border:1px solid #14f19540;display:none;overflow-wrap:anywhere}.status-box.warn{background:#fbbf241f;border-color:#fbbf2460;color:#fde68a}.status-box a{color:var(--accent)}.disclaimer{margin-top:12px;font-size:11px;color:var(--muted);text-align:center;line-height:1.5}
-</style></head><body><main class="app">
-<div class="topbar"><div class="brand"><span class="dot"></span><h1>SolSwap Mini</h1></div><button id="walletBtn" class="wallet-btn" type="button">Connect Wallet</button></div>
-<div class="tabs"><button id="buyTab" class="tab-btn active buy" type="button">BUY Token</button><button id="sellTab" class="tab-btn sell" type="button">SELL Token</button></div>
-<div class="box"><div class="label-row"><span>Token Mint / Contract Address</span><button id="clearMintBtn" class="mini-action" type="button">Clear</button></div><input id="mintInput" placeholder="Paste Solana token mint address..." autocomplete="off" spellcheck="false"><div class="label-row" style="margin:6px 0 0"><span id="tokenTag">SOL → Token</span><span id="mintMetaHint">Verify Mint carefully</span></div></div>
-<div class="box"><div class="label-row"><span id="amountLabel">Amount to Spend (SOL)</span><span id="balHint">Wallet: Not Connected</span></div><input id="amountInput" inputmode="decimal" value="0.01"><div id="quickButtons" class="quick-grid"></div></div>
-<div class="option-row"><span>Slippage</span><div class="pill-group"><button class="pill-btn slip-btn" data-slip="0.5">0.5%</button><button class="pill-btn slip-btn active" data-slip="1">1%</button><button class="pill-btn slip-btn" data-slip="3">3%</button></div></div>
-<div class="option-row"><span>Execution Speed</span><div class="pill-group"><button class="pill-btn speed-btn active" data-speed="normal">Normal</button><button class="pill-btn speed-btn" data-speed="fast">Fast</button></div></div>
-<div class="summary"><div class="summary-item"><span>Estimated Receive</span><strong id="estOut">Fetch Quote first</strong></div><div class="summary-item"><span>Price Impact</span><strong id="impactPreview">—</strong></div><div class="summary-item"><span>Route</span><strong id="routePreview">—</strong></div><div class="summary-item"><span>Referral Fee</span><strong id="feePreview">Actual fee not yet verified</strong></div></div>
-<div class="btn-row"><button id="quoteBtn" class="sec-btn">Get Quote</button><button id="swapBtn" class="action-btn">Swap BUY</button></div><div id="statusBox" class="status-box"></div><p class="disclaimer">নন-কাস্টোডিয়াল: প্রাইভেট কি বা সিড ফ্রেজ কখনো চাওয়া বা সেভ করা হয় না। ক্রিপ্টো ট্রেডে নিজ দায়িত্বে ঝুঁকি বুঝে সিদ্ধান্ত নিন।</p>
+:root{--bg:#0b0f17;--card:#131a26;--card2:#1a2333;--text:#eef2f7;--muted:#94a3b8;--accent:#14f195;--purple:#9945ff;--danger:#f87171;--warn:#fbbf24;--border:rgba(255,255,255,.08)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{background:radial-gradient(circle at top,#172033 0%,var(--bg) 60%);color:var(--text);min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:18px 14px 28px}
+.app{width:100%;max-width:420px;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:16px;box-shadow:0 20px 50px #0007}
+.topbar,.brand,.label-row,.option-row,.summary-item{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.topbar{margin-bottom:14px}.brand{justify-content:flex-start}
+.dot{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--purple))}
+.brand h1{font-size:16px}
+.wallet-btn,.pill-btn,.quick-btn,.sec-btn{background:var(--card2);color:var(--text);border:1px solid var(--border);cursor:pointer}
+.wallet-btn{padding:8px 12px;border-radius:12px;font-size:12px}
+.wallet-btn.connected{color:var(--accent);border-color:#14f19573}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--bg);padding:4px;border-radius:14px;margin-bottom:14px}
+.tab-btn{padding:9px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-weight:700;cursor:pointer}
+.tab-btn.active.buy{background:#14f19529;color:var(--accent)}
+.tab-btn.active.sell{background:#f8717129;color:var(--danger)}
+.box{background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:12px}
+.label-row{font-size:12px;color:var(--muted);margin-bottom:6px}
+.mini-action{background:transparent;border:0;color:var(--accent);cursor:pointer}
+input{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 12px;font-size:14px;outline:none}
+input:focus{border-color:#14f19580}
+.quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.quick-btn{padding:7px 4px;border-radius:9px;font-size:12px}
+.quick-btn:disabled{opacity:.4}
+.option-row{margin-bottom:10px;font-size:12px;color:var(--muted)}
+.pill-group{display:flex;gap:6px}
+.pill-btn{padding:5px 9px;border-radius:8px;font-size:12px}
+.pill-btn.active{color:var(--text);border-color:var(--accent);background:#14f1951f}
+.summary{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:14px;font-size:12px}
+.summary-item{align-items:flex-start;margin-bottom:7px;color:var(--muted)}
+.summary-item:last-child{margin:0}
+.summary-item strong{color:var(--text);text-align:right;max-width:65%;overflow-wrap:anywhere}
+.btn-row{display:grid;grid-template-columns:1fr 1.25fr;gap:8px}
+.sec-btn,.action-btn{padding:12px;border-radius:14px;font-size:13px;font-weight:700}
+.action-btn{width:100%;border:0;background:var(--accent);color:#06110c;cursor:pointer}
+.action-btn.sell-mode{background:var(--danger);color:#1c0707}
+.sec-btn:disabled,.action-btn:disabled{opacity:.5;cursor:not-allowed}
+.status-box{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:12px;line-height:1.5;background:#14f1951a;border:1px solid #14f19540;display:none;overflow-wrap:anywhere}
+.status-box.warn{background:#fbbf241f;border-color:#fbbf2460;color:#fde68a}
+.status-box a{color:var(--accent)}
+.disclaimer{margin-top:12px;font-size:11px;color:var(--muted);text-align:center;line-height:1.5}
+</style>
+</head>
+<body>
+<main class="app">
+<div class="topbar">
+  <div class="brand"><span class="dot"></span><h1>SolSwap Mini</h1></div>
+  <button id="walletBtn" class="wallet-btn" type="button">Connect Wallet</button>
+</div>
+
+<div class="tabs">
+  <button id="buyTab" class="tab-btn active buy" type="button">BUY Token</button>
+  <button id="sellTab" class="tab-btn sell" type="button">SELL Token</button>
+</div>
+
+<div class="box">
+  <div class="label-row">
+    <span>Token Mint / Contract Address</span>
+    <button id="clearMintBtn" class="mini-action" type="button">Clear</button>
+  </div>
+  <input id="mintInput" placeholder="Paste Solana token mint address..." autocomplete="off" spellcheck="false">
+  <div class="label-row" style="margin:6px 0 0">
+    <span id="tokenTag">SOL → Token</span>
+    <span id="mintMetaHint">Verify Mint carefully</span>
+  </div>
+</div>
+
+<div class="box">
+  <div class="label-row">
+    <span id="amountLabel">Amount to Spend (SOL)</span>
+    <span id="balHint">Wallet: Not Connected</span>
+  </div>
+  <input id="amountInput" inputmode="decimal" value="0.01">
+  <div id="quickButtons" class="quick-grid"></div>
+</div>
+
+<div class="option-row">
+  <span>Slippage</span>
+  <div class="pill-group">
+    <button class="pill-btn slip-btn" data-slip="0.5">0.5%</button>
+    <button class="pill-btn slip-btn active" data-slip="1">1%</button>
+    <button class="pill-btn slip-btn" data-slip="3">3%</button>
+  </div>
+</div>
+
+<div class="option-row">
+  <span>Execution Speed</span>
+  <div class="pill-group">
+    <button class="pill-btn speed-btn active" data-speed="normal">Normal</button>
+    <button class="pill-btn speed-btn" data-speed="fast">Fast</button>
+  </div>
+</div>
+
+<div class="summary">
+  <div class="summary-item"><span>Estimated Receive</span><strong id="estOut">Fetch Quote first</strong></div>
+  <div class="summary-item"><span>Price Impact</span><strong id="impactPreview">—</strong></div>
+  <div class="summary-item"><span>Route</span><strong id="routePreview">—</strong></div>
+  <div class="summary-item"><span>Referral Fee</span><strong id="feePreview">Actual fee not yet verified</strong></div>
+</div>
+
+<div class="btn-row">
+  <button id="quoteBtn" class="sec-btn" type="button">Get Quote</button>
+  <button id="swapBtn" class="action-btn" type="button">Swap BUY</button>
+</div>
+<div id="statusBox" class="status-box"></div>
+<p class="disclaimer">নন-কাস্টোডিয়াল: প্রাইভেট কি বা সিড ফ্রেজ কখনো চাওয়া বা সেভ করা হয় না। ক্রিপ্টো ট্রেডে নিজ দায়িত্বে ঝুঁকি বুঝে সিদ্ধান্ত নিন।</p>
 </main>
+
 <script>
 'use strict';
-const SOL_MINT='So11111111111111111111111111111111111111112',SOL_DECIMALS=9;
-const API='https://solswap-mini-api.onrender.com',ORDER=`${API}/api/order`,EXECUTE=`${API}/api/execute`;
-const RPCS=['https://api.mainnet-beta.solana.com','https://solana-rpc.publicnode.com'];
-const TOKEN_PROGRAM='TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',TOKEN_2022_PROGRAM='TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
+
+const SOL_MINT='So11111111111111111111111111111111111111112';
+const API='https://solswap-mini-api.onrender.com';
+const TOKEN_PROGRAM='TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+const TOKEN_2022_PROGRAM='TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
+
 const $=id=>document.getElementById(id);
-const ui={wallet:$('walletBtn'),buy:$('buyTab'),sell:$('sellTab'),mint:$('mintInput'),clear:$('clearMintBtn'),tag:$('tokenTag'),mintHint:$('mintMetaHint'),amountLabel:$('amountLabel'),balance:$('balHint'),amount:$('amountInput'),quick:$('quickButtons'),out:$('estOut'),impact:$('impactPreview'),route:$('routePreview'),fee:$('feePreview'),quote:$('quoteBtn'),swap:$('swapBtn'),status:$('statusBox')};
-let mode='buy',provider=null,wallet=null,slippage=1,speed='normal',solLamports=null,tokenInfo=null,busy=false,quoteSeq=0,balanceSeq=0,usedIds=new Set();
-function status(msg,warn=false,signature=null){ui.status.style.display='block';ui.status.classList.toggle('warn',warn);ui.status.replaceChildren(document.createTextNode(msg));if(signature&&/^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(signature)){const br=document.createElement('br'),a=document.createElement('a');a.href=`https://solscan.io/tx/${encodeURIComponent(signature)}`;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Solscan-এ Transaction দেখুন';ui.status.append(br,a)}}
-function clearStatus(){ui.status.style.display='none';ui.status.classList.remove('warn');ui.status.replaceChildren()}
-function pk(raw){try{if(typeof raw!=='string'||!raw.trim())return null;const p=new solanaWeb3.PublicKey(raw.trim());return p.toBase58()===raw.trim()?p:null}catch{return null}}
-function parseAmount(s,d){if(typeof s!=='string'||!/^\d+(\.\d+)?$/.test(s.trim()))return{ok:false,error:'সঠিক ধনাত্মক Amount লিখুন।'};const [a,b='']=s.trim().split('.');if(b.length>d)return{ok:false,error:`সর্বোচ্চ ${d} ঘর দশমিক ব্যবহার করুন।`};const raw=BigInt((a+b.padEnd(d,'0')).replace(/^0+/,'')||'0');return raw>0n?{ok:true,value:raw}:{ok:false,error:'Amount শূন্য হতে পারবে না।'}}
-function decimal(raw,d,max=6){let s=raw.toString().padStart(d+1,'0');let v=d?s.slice(0,-d)+'.'+s.slice(-d):s;let [a,b='']=v.split('.');b=b.replace(/0+$/,'').slice(0,max);return a+(b?'.'+b:'')}
-function fmt(s,n=5){const x=Number(s);return Number.isFinite(x)?x.toLocaleString(undefined,{maximumFractionDigits:n}):s}
-function fingerprint(){return [mode,ui.mint.value.trim(),ui.amount.value.trim(),slippage,speed,wallet||''].join('|')}
-function invalidate(msg){ui.out.textContent='Fetch Quote first';ui.impact.textContent='—';ui.route.textContent='—';if(msg)status(msg,true)}
-function providerFind(){if(window.phantom?.solana?.isPhantom)return window.phantom.solana;if(window.solflare?.isSolflare)return window.solflare;if(window.solana)return window.solana;return null}
-async function connection(){let err;for(const url of RPCS){try{const c=new solanaWeb3.Connection(url,'confirmed');await c.getLatestBlockhash('processed');return c}catch(e){err=e}}throw err||Error('Solana RPC সংযোগ ব্যর্থ।')}
-async function mintDetails(c,m){const acc=await c.getAccountInfo(m,'confirmed');if(!acc)throw Error('Mint account পাওয়া যায়নি।');const owner=acc.owner.toBase58();if(owner!==TOKEN_PROGRAM&&owner!==TOKEN_2022_PROGRAM)throw Error('এই Mint অনুমোদিত SPL Token Program-এর নয়।');const parsed=await c.getParsedAccountInfo(m,'confirmed');const d=parsed?.value?.data?.parsed?.info?.decimals;if(!Number.isInteger(d)||d<0||d>18)throw Error('Mint decimals যাচাই করা যায়নি।');return{decimals:d,program:owner}}
-async function readBalances(){const seq=++balanceSeq,m=ui.mint.value.trim(),mPk=pk(m);if(!wallet){solLamports=null;tokenInfo=null;paint();return}try{const c=await connection(),owner=new solanaWeb3.PublicKey(wallet);const lam=await c.getBalance(owner,'confirmed');if(seq!==balanceSeq)return;solLamports=BigInt(lam);tokenInfo=null;if(mPk&&m!==SOL_MINT){const info=await mintDetails(c,mPk);if(seq!==balanceSeq)return;const prog=new solanaWeb3.PublicKey(info.program);const accounts=await c.getParsedTokenAccountsByOwner(owner,{programId:prog},'confirmed');if(seq!==balanceSeq)return;let sum=0n;for(const a of accounts.value){const i=a.account.data.parsed.info;if(i.mint===m)sum+=BigInt(i.tokenAmount.amount)}tokenInfo={mint:m,decimals:info.decimals,program:info.program,balance:sum};ui.mintHint.textContent=`Decimals: ${info.decimals} · ${info.program===TOKEN_2022_PROGRAM?'Token-2022':'SPL Token'}`}else if(m)ui.mintHint.textContent='Invalid Mint';else ui.mintHint.textContent='Verify Mint carefully';paint()}catch(e){if(seq!==balanceSeq)return;solLamports=null;tokenInfo=null;ui.mintHint.textContent='RPC যাচাই ব্যর্থ';paint();status(`Wallet/Mint balance যাচাই করা যায়নি: ${e.message}`,true)}}
-function paint(){ui.wallet.textContent=wallet?wallet.slice(0,4)+'...'+wallet.slice(-4)+' ×':'Connect Wallet';ui.wallet.classList.toggle('connected',!!wallet);if(!wallet)ui.balance.textContent='Wallet: Not Connected';else if(mode==='buy')ui.balance.textContent=solLamports===null?'SOL: যাচাই হয়নি':`SOL: ${fmt(decimal(solLamports,9),4)}`;else ui.balance.textContent=tokenInfo?.mint===ui.mint.value.trim()?`Bal: ${fmt(decimal(tokenInfo.balance,tokenInfo.decimals),4)}`:'Token: যাচাই হয়নি';renderQuick();feePreview()}
-function feePreview(){ui.fee.textContent='Order response ও Execute result ছাড়া Fee নিশ্চিত নয়'}
-function renderQuick(){ui.quick.replaceChildren();const vals=mode==='buy'?['0.01','0.02','0.05','0.1']:[25,50,75,100];for(const v of vals){const b=document.createElement('button');b.type='button';b.className='quick-btn';b.textContent=mode==='buy'?v:v+'%';if(mode==='sell'&&(!tokenInfo||tokenInfo.mint!==ui.mint.value.trim()||tokenInfo.balance===0n))b.disabled=true;b.addEventListener('click',()=>{if(mode==='buy')ui.amount.value=v;else ui.amount.value=decimal(tokenInfo.balance*BigInt(v)/100n,tokenInfo.decimals,18);invalidate();});ui.quick.append(b)}}
-function setMode(m){mode=m;ui.buy.classList.toggle('active',m==='buy');ui.sell.classList.toggle('active',m==='sell');ui.swap.classList.toggle('sell-mode',m==='sell');ui.tag.textContent=m==='buy'?'SOL → Token':'Token → SOL';ui.amountLabel.textContent=m==='buy'?'Amount to Spend (SOL)':'Amount to Sell (Tokens)';ui.amount.value=m==='buy'?'0.01':'';ui.swap.textContent='Swap '+m.toUpperCase();invalidate();paint()}
-async function walletAction(){if(busy)return;if(wallet){try{await provider?.disconnect?.()}catch{}wallet=null;provider=null;solLamports=null;tokenInfo=null;invalidate();paint();status('Wallet disconnect করা হয়েছে।');return}provider=providerFind();if(!provider){status('Phantom বা Solflare পাওয়া যায়নি। Wallet-এর In-App Browser থেকে পেজ খুলুন।',true);return}try{const r=await provider.connect();const address=r?.publicKey?.toString?.()||provider.publicKey?.toString?.();const p=pk(address);if(!p)throw Error('Wallet public key বৈধ নয়।');wallet=p.toBase58();invalidate();await readBalances();status('Wallet connected: '+wallet.slice(0,4)+'...'+wallet.slice(-4))}catch(e){status(e.message||'Wallet connection ব্যর্থ।',true)}}
-async function params(requireWallet=true){const m=ui.mint.value.trim(),mp=pk(m);if(!mp||m===SOL_MINT)throw Error('সঠিক SPL Token Mint Address দিন।');if(requireWallet&&!wallet)throw Error('আগে Wallet Connect করুন।');const c=await connection();const owner=wallet?new solanaWeb3.PublicKey(wallet):null;if(owner){const bal=await c.getBalance(owner,'confirmed');solLamports=BigInt(bal)}let dec=9,info=null;if(mode==='sell'){info=await mintDetails(c,mp);dec=info.decimals;if(owner){const ac=await c.getParsedTokenAccountsByOwner(owner,{programId:new solanaWeb3.PublicKey(info.program)},'confirmed');let sum=0n;for(const a of ac.value){const i=a.account.data.parsed.info;if(i.mint===m)sum+=BigInt(i.tokenAmount.amount)}tokenInfo={mint:m,decimals:dec,program:info.program,balance:sum}}}const amount=parseAmount(ui.amount.value,mode==='buy'?9:dec);if(!amount.ok)throw Error(amount.error);if(owner&&mode==='buy'){const reserve=speed==='fast'?6000000n:3000000n;if(solLamports<amount.value+reserve)throw Error('পর্যাপ্ত SOL নেই। Swap amount-এর পাশাপাশি আনুমানিক 0.003–0.006 SOL reserve রাখুন।')}else if(owner&&mode==='sell'&&tokenInfo.balance<amount.value)throw Error('Wallet-এ পর্যাপ্ত Token balance নেই।');return{mint:m,mintPk:mp,inputMint:mode==='buy'?SOL_MINT:m,outputMint:mode==='buy'?m:SOL_MINT,amount:amount.value.toString(),slippageBps:Math.round(slippage*100),fingerprint:fingerprint(),decimals:dec}}
-async function apiPost(url,body,timeout){const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),timeout);try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctrl.signal});let d;try{d=await r.json()}catch{throw Error('Backend থেকে JSON response পাওয়া যায়নি।')}if(!r.ok)throw Error(d.error||d.message||`Backend HTTP ${r.status}`);return d}catch(e){if(e.name==='AbortError')throw Error('Request timeout হয়েছে; ফলাফল নিশ্চিত নয়।');if(e instanceof TypeError)throw Error('Backend network/CORS সংযোগ ব্যর্থ।');throw e}finally{clearTimeout(timer)}}
-async function order(p,withTaker){const body={inputMint:p.inputMint,outputMint:p.outputMint,amount:p.amount,slippageBps:p.slippageBps};if(withTaker)body.taker=wallet;return apiPost(ORDER,body,35000)}
-async function decimalsForMint(m){const c=await connection();return(await mintDetails(c,m)).decimals}
-function quoteDisplay(o,outputDec){if(/^\d+$/.test(String(o.outAmount??''))){ui.out.textContent=outputDec===null?'Raw amount: '+o.outAmount:`~${fmt(decimal(BigInt(o.outAmount),outputDec),5)} ${mode==='buy'?'Tokens':'SOL'}`}else ui.out.textContent='N/A';const pi=o.priceImpactPct;if(pi!==undefined&&Number.isFinite(Number(pi)))ui.impact.textContent=(Number(pi)*100).toFixed(2)+'%';else ui.impact.textContent='N/A';ui.route.textContent=Array.isArray(o.routePlan)?`${o.routePlan.length} route step(s)`:(o.router||'N/A');ui.fee.textContent=`Fee mint: ${o.feeMint||'not supplied'} · rate: ${o.feeBps??'N/A'} bps · Referral: ${o.referralAccount?'account present':'not confirmed'}`}
-async function quote(){if(busy)return;busy=true;buttons(true);const seq=++quoteSeq;try{const p=await params(false);if(seq!==quoteSeq||fingerprint()!==p.fingerprint)throw Error('ইনপুট পরিবর্তিত হয়েছে; আবার চেষ্টা করুন।');status('Jupiter V2 Quote আনা হচ্ছে...');const o=await order(p,false);if(seq!==quoteSeq||fingerprint()!==p.fingerprint)throw Error('Quote আসার সময় ইনপুট পরিবর্তিত হয়েছে।');const d=mode==='buy'?await decimalsForMint(p.mintPk):9;if(fingerprint()!==p.fingerprint)throw Error('Quote যাচাইয়ের সময় ইনপুট পরিবর্তিত হয়েছে।');quoteDisplay(o,d);status('Quote পাওয়া গেছে। Swap চাপলে নতুন Order তৈরি হবে।')}catch(e){invalidate();status(e.message,true)}finally{busy=false;buttons(false)}}
-function buttons(disabled){ui.quote.disabled=disabled;ui.swap.disabled=disabled}
-function toB64(bytes){let s='';for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(s)}
-async function sign(tx){if(!provider||typeof provider.signTransaction!=='function')throw Error('Wallet Transaction Sign সমর্থন করছে না।');const raw=Uint8Array.from(atob(tx),c=>c.charCodeAt(0));const v=solanaWeb3.VersionedTransaction.deserialize(raw);const signed=await provider.signTransaction(v);return toB64(signed.serialize())}
-function verifiedFee(o,e){const mint=o.feeMint;if(!mint)return{verified:false,reason:'Order response-এ feeMint নেই'};const input=BigInt(e.totalInputAmount||'0'),inputRoute=BigInt(e.inputAmountResult||'0'),outputRoute=BigInt(e.outputAmountResult||'0'),output=BigInt(e.totalOutputAmount||'0');let amount=null;if(mint===o.inputMint)amount=input-inputRoute;else if(mint===o.outputMint)amount=outputRoute-output;else return{verified:false,reason:'feeMint swap pair-এর বাইরে'};return amount>0n?{verified:true,mint,amount}:{verified:false,reason:'Execute result-এ positive fee difference পাওয়া যায়নি'}}
-async function swap(){if(busy)return;busy=true;buttons(true);let executed=false;try{const p=await params();if(fingerprint()!==p.fingerprint)throw Error('ইনপুট পরিবর্তিত হয়েছে।');status('১/৩: নতুন Swap Order তৈরি হচ্ছে...');const o=await order(p,true);if(fingerprint()!==p.fingerprint)throw Error('Order তৈরির সময় ইনপুট পরিবর্তিত হয়েছে; বাতিল।');if(typeof o.transaction!=='string'||!o.transaction||typeof o.requestId!=='string'||!o.requestId)throw Error(o.error||'Order-এ transaction/requestId নেই।');if(usedIds.has(o.requestId))throw Error('Duplicate requestId; নিরাপত্তার জন্য বন্ধ করা হয়েছে।');if(o.feeMint&&o.referralAccount!==undefined&&o.referralAccount===null)status('সতর্কতা: Referral account response-এ নেই; Fee নাও আসতে পারে।',true);const outDec=mode==='buy'?await decimalsForMint(p.mintPk):9;quoteDisplay(o,outDec);status('২/৩: Wallet-এ Transaction review করে Sign করুন।');const signed=await sign(o.transaction);if(fingerprint()!==p.fingerprint)throw Error('Sign করার সময় ইনপুট বদলেছে; Execute বাতিল।');usedIds.add(o.requestId);status('৩/৩: Jupiter Execute চলছে...');let e;try{e=await apiPost(EXECUTE,{signedTransaction:signed,requestId:o.requestId},60000);executed=true}catch(err){status('Execute response পাওয়া যায়নি। Transaction সফল/ব্যর্থ নিশ্চিত নয়। Signature/Wallet activity যাচাই করুন। '+err.message,true);return}if(e.status==='Success'){const f=verifiedFee(o,e);status(f.verified?`Swap সম্পন্ন। Referral fee amount ${f.amount.toString()} raw units (${f.mint}) — এটি wallet-এর fee receipt balance নয়, Execute হিসাবের পার্থক্য।`:'Swap সম্পন্ন, কিন্তু Referral Fee সংগ্রহ নিশ্চিত নয়: '+f.reason,true,e.signature||null);await readBalances()}else{status(`Jupiter Execute status: ${e.status||'unknown'}। Transaction signature থাকলে অন-চেইন অবস্থা যাচাই করুন।`,true,e.signature||null);await readBalances()}}catch(e){status(e.message||'Swap করা যায়নি।',true)}finally{busy=false;buttons(false)}}
-ui.wallet.addEventListener('click',walletAction);ui.buy.addEventListener('click',()=>setMode('buy'));ui.sell.addEventListener('click',()=>setMode('sell'));ui.clear.addEventListener('click',()=>{ui.mint.value='';tokenInfo=null;invalidate();readBalances()});ui.mint.addEventListener('input',()=>{invalidate();readBalances()});ui.amount.addEventListener('input',()=>invalidate());document.querySelectorAll('.slip-btn').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.slip-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');slippage=Number(b.dataset.slip);invalidate()}));document.querySelectorAll('.speed-btn').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.speed-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');speed=b.dataset.speed;invalidate()}));ui.quote.addEventListener('click',quote);ui.swap.addEventListener('click',swap);paint();
-</script></body></html>
+const ui={
+ wallet:$('walletBtn'),buy:$('buyTab'),sell:$('sellTab'),
+ mint:$('mintInput'),clear:$('clearMintBtn'),tag:$('tokenTag'),
+ mintHint:$('mintMetaHint'),amountLabel:$('amountLabel'),
+ balance:$('balHint'),amount:$('amountInput'),quick:$('quickButtons'),
+ out:$('estOut'),impact:$('impactPreview'),route:$('routePreview'),
+ fee:$('feePreview'),quote:$('quoteBtn'),swap:$('swapBtn'),
+ status:$('statusBox')
+};
+
+let mode='buy',provider=null,wallet=null,slippage=1,speed='normal';
+let solLamports=null,tokenInfo=null,busy=false;
+let quoteSeq=0,balanceSeq=0,mintSeq=0;
+let currentQuote=null,usedIds=new Set(),balanceTimer=null;
+
+function status(msg,warn=false,signature=null){
+ ui.status.style.display='block';
+ ui.status.classList.toggle('warn',warn);
+ ui.status.replaceChildren(document.createTextNode(msg));
+ if(signature&&/^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(signature)){
+  const br=document.createElement('br'),a=document.createElement('a');
+  a.href='https://solscan.io/tx/'+encodeURIComponent(signature);
+  a.target='_blank';a.rel='noopener noreferrer';
+  a.textContent='Solscan-এ Transaction দেখুন';
+  ui.status.append(br,a);
+ }
+}
+function clearStatus(){
+ ui.status.style.display='none';
+ ui.status.classList.remove('warn');
+ ui.status.replaceChildren();
+}
+function invalidate(msg){
+ currentQuote=null;
+ ui.out.textContent='Fetch Quote first';
+ ui.impact.textContent='—';
+ ui.route.textContent='—';
+ feePreview();
+ if(msg)status(msg,true);
+}
+function pk(raw){
+ try{
+  if(typeof raw!=='string'||!raw.trim())return null;
+  const p=new solanaWeb3.PublicKey(raw.trim());
+  return p.toBase58()===raw.trim()?p:null;
+ }catch{return null}
+}
+function parseAmount(s,d){
+ if(typeof s!=='string'||!/^\d+(\.\d+)?$/.test(s.trim()))
+  return{ok:false,error:'সঠিক ধনাত্মক Amount লিখুন।'};
+ const [a,b='']=s.trim().split('.');
+ if(b.length>d)return{ok:false,error:`সর্বোচ্চ ${d} ঘর দশমিক ব্যবহার করুন।`};
+ const raw=BigInt((a+b.padEnd(d,'0')).replace(/^0+/,'')||'0');
+ return raw>0n?{ok:true,value:raw}:{ok:false,error:'Amount শূন্য হতে পারবে না।'};
+}
+function decimal(raw,d,max=6){
+ let s=raw.toString().padStart(d+1,'0');
+ let v=d?s.slice(0,-d)+'.'+s.slice(-d):s;
+ let [a,b='']=v.split('.');
+ b=b.replace(/0+$/,'').slice(0,max);
+ return a+(b?'.'+b:'');
+}
+function fmt(s,n=5){
+ const x=Number(s);
+ return Number.isFinite(x)?x.toLocaleString(undefined,{maximumFractionDigits:n}):s;
+}
+function fingerprint(){
+ return [mode,ui.mint.value.trim(),ui.amount.value.trim(),slippage,speed,wallet||''].join('|');
+}
+function providerFind(){
+ if(window.phantom?.solana?.isPhantom)return window.phantom.solana;
+ if(window.solflare?.isSolflare)return window.solflare;
+ if(window.solana)return window.solana;
+ return null;
+}
+function feePreview(){
+ ui.fee.textContent='Referral fee receipt not independently verified';
+}
+function buttons(disabled){
+ ui.quote.disabled=disabled;
+ ui.swap.disabled=disabled;
+}
+function renderQuick(){
+ ui.quick.replaceChildren();
+ const vals=mode==='buy'?['0.01','0.02','0.05','0.1']:[25,50,75,100];
+ for(const v of vals){
+  const b=document.createElement('button');
+  b.type='button';b.className='quick-btn';
+  b.textContent=mode==='buy'?v:v+'%';
+  if(mode==='sell'&&(!tokenInfo||tokenInfo.mint!==ui.mint.value.trim()||tokenInfo.balance===0n))b.disabled=true;
+  b.addEventListener('click',()=>{
+   if(mode==='buy')ui.amount.value=v;
+   else ui.amount.value=decimal(tokenInfo.balance*BigInt(v)/100n,tokenInfo.decimals,18);
+   invalidate();
+  });
+  ui.quick.append(b);
+ }
+}
+function paint(){
+ ui.wallet.textContent=wallet?wallet.slice(0,4)+'...'+wallet.slice(-4)+' ×':'Connect Wallet';
+ ui.wallet.classList.toggle('connected',!!wallet);
+ if(!wallet)ui.balance.textContent='Wallet: Not Connected';
+ else if(mode==='buy')ui.balance.textContent=solLamports===null?'SOL: যাচাই হয়নি':`SOL: ${fmt(decimal(solLamports,9),4)}`;
+ else ui.balance.textContent=tokenInfo?.mint===ui.mint.value.trim()?`Bal: ${fmt(decimal(tokenInfo.balance,tokenInfo.decimals),4)}`:'Token: যাচাই হয়নি';
+ renderQuick();
+}
+function setMode(m){
+ if(mode===m)return;
+ mode=m;
+ ui.buy.classList.toggle('active',m==='buy');
+ ui.sell.classList.toggle('active',m==='sell');
+ ui.swap.classList.toggle('sell-mode',m==='sell');
+ ui.tag.textContent=m==='buy'?'SOL → Token':'Token → SOL';
+ ui.amountLabel.textContent=m==='buy'?'Amount to Spend (SOL)':'Amount to Sell (Tokens)';
+ ui.amount.value=m==='buy'?'0.01':'';
+ invalidate();
+ paint();
+ if(wallet)readBalances();
+}
+async function apiPost(path,body,timeout=20000){
+ const ctrl=new AbortController();
+ const timer=setTimeout(()=>ctrl.abort(),timeout);
+ try{
+  const r=await fetch(API+path,{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify(body),
+   signal:ctrl.signal
+  });
+  let d;
+  try{d=await r.json()}catch{throw Error('Backend থেকে JSON response পাওয়া যায়নি।')}
+  if(!r.ok)throw Error(d.error||d.message||`Backend HTTP ${r.status}`);
+  return d;
+ }catch(e){
+  if(e.name==='AbortError')throw Error('Request timeout হয়েছে; ফলাফল নিশ্চিত নয়।');
+  if(e instanceof TypeError)throw Error('Backend network/CORS সংযোগ ব্যর্থ।');
+  throw e;
+ }finally{clearTimeout(timer)}
+}
+async function getMint(mint){
+ if(!pk(mint)||mint===SOL_MINT)throw Error('সঠিক Token Mint Address দিন।');
+ const d=await apiPost('/api/mint',{mint},25000);
+ if(!d.ok||d.mint!==mint||!Number.isInteger(d.decimals)||! [TOKEN_PROGRAM,TOKEN_2022_PROGRAM].includes(d.tokenProgram))
+  throw Error('Backend Mint verification response সঠিক নয়।');
+ return {mint,decimals:d.decimals,program:d.tokenProgram};
+}
+async function readBalances(){
+ const seq=++balanceSeq;
+ const m=ui.mint.value.trim();
+ if(!wallet){solLamports=null;tokenInfo=null;paint();return;}
+ try{
+  const body={owner:wallet};
+  if(pk(m)&&m!==SOL_MINT)body.mint=m;
+  const d=await apiPost('/api/balance',body,25000);
+  if(seq!==balanceSeq)return;
+  if(!d.ok||d.owner!==wallet||!Number.isSafeInteger(d.solLamports)||d.solLamports<0)
+   throw Error('Balance response যাচাই করা যায়নি।');
+  solLamports=BigInt(d.solLamports);
+  tokenInfo=null;
+  if(body.mint){
+   if(d.mint!==body.mint||!Number.isInteger(d.mintDecimals)||!Array.isArray(d.tokenAccounts)||!/^\d+$/.test(d.tokenAmount||'0'))
+    throw Error('Token balance response সঠিক নয়।');
+   tokenInfo={
+    mint:body.mint,decimals:d.mintDecimals,
+    program:d.tokenProgram,balance:BigInt(d.tokenAmount)
+   };
+   ui.mintHint.textContent=`Decimals: ${d.mintDecimals} · ${d.tokenProgram===TOKEN_2022_PROGRAM?'Token-2022':'SPL Token'}`;
+  }else ui.mintHint.textContent='Verify Mint carefully';
+  paint();
+ }catch(e){
+  if(seq!==balanceSeq)return;
+  solLamports=null;tokenInfo=null;paint();
+  ui.mintHint.textContent='RPC যাচাই ব্যর্থ';
+  status('Wallet/Mint balance যাচাই করা যায়নি: '+e.message,true);
+ }
+}
+function scheduleBalance(){
+ clearTimeout(balanceTimer);
+ balanceTimer=setTimeout(()=>readBalances(),600);
+}
+async function walletAction(){
+ if(busy)return;
+ if(wallet){
+  try{await provider?.disconnect?.()}catch{}
+  wallet=null;provider=null;solLamports=null;tokenInfo=null;
+  balanceSeq++;invalidate();paint();status('Wallet disconnect করা হয়েছে।');
+  return;
+ }
+ provider=providerFind();
+ if(!provider){status('Phantom বা Solflare পাওয়া যায়নি। Wallet-এর In-App Browser থেকে পেজ খুলুন।',true);return;}
+ try{
+  const r=await provider.connect();
+  const address=r?.publicKey?.toString?.()||provider.publicKey?.toString?.();
+  const p=pk(address);
+  if(!p)throw Error('Wallet public key বৈধ নয়।');
+  wallet=p.toBase58();
+  invalidate();await readBalances();
+  status('Wallet connected: '+wallet.slice(0,4)+'...'+wallet.slice(-4));
+ }catch(e){status(e.message||'Wallet connection ব্যর্থ।',true);}
+}
+async function params(requireWallet=true){
+ const m=ui.mint.value.trim();
+ if(!pk(m)||m===SOL_MINT)throw Error('সঠিক SPL Token Mint Address দিন।');
+ if(requireWallet&&!wallet)throw Error('আগে Wallet Connect করুন।');
+ const info=await getMint(m);
+ const dec=mode==='buy'?9:info.decimals;
+ const amount=parseAmount(ui.amount.value,dec);
+ if(!amount.ok)throw Error(amount.error);
+ if(requireWallet){
+  if(mode==='buy'){
+   if(solLamports===null)await readBalances();
+   if(solLamports===null)throw Error('SOL balance যাচাই করা যায়নি।');
+   const reserve=speed==='fast'?6000000n:3000000n;
+   if(solLamports<amount.value+reserve)throw Error('পর্যাপ্ত SOL নেই। Swap amount-এর পাশাপাশি আনুমানিক 0.003–0.006 SOL reserve রাখুন।');
+  }else{
+   if(!tokenInfo||tokenInfo.mint!==m)await readBalances();
+   if(!tokenInfo||tokenInfo.mint!==m)throw Error('Token balance যাচাই করা যায়নি।');
+   if(tokenInfo.balance<amount.value)throw Error('Wallet-এ পর্যাপ্ত Token balance নেই।');
+  }
+ }
+ return {
+  mint:m,inputMint:mode==='buy'?SOL_MINT:m,
+  outputMint:mode==='buy'?m:SOL_MINT,
+  amount:amount.value.toString(),
+  slippageBps:Math.round(slippage*100),
+  fingerprint:fingerprint(),decimals:dec
+ };
+}
+async function order(p,withTaker){
+ const body={
+  inputMint:p.inputMint,outputMint:p.outputMint,
+  amount:p.amount,slippageBps:p.slippageBps
+ };
+ if(withTaker)body.taker=wallet;
+ return apiPost('/api/order',body,35000);
+}
+function quoteDisplay(o,outputDec){
+ if(/^\d+$/.test(String(o.outAmount??''))){
+  ui.out.textContent=`~${fmt(decimal(BigInt(o.outAmount),outputDec),5)} ${mode==='buy'?'Tokens':'SOL'}`;
+ }else ui.out.textContent='N/A';
+ const pi=o.priceImpactPct;
+ ui.impact.textContent=pi!==undefined&&Number.isFinite(Number(pi))?(Number(pi)*100).toFixed(2)+'%':'N/A';
+ ui.route.textContent=Array.isArray(o.routePlan)?`${o.routePlan.length} route step(s)`:(o.router||'N/A');
+ ui.fee.textContent=`Fee mint: ${o.feeMint||'not supplied'} · rate: ${o.feeBps??'N/A'} bps · Referral: ${o.referralAccount?'account present':'not confirmed'}`;
+}
+async function quote(){
+ if(busy)return;
+ busy=true;buttons(true);
+ const seq=++quoteSeq;
+ try{
+  const p=await params(false);
+  if(seq!==quoteSeq||fingerprint()!==p.fingerprint)throw Error('ইনপুট পরিবর্তিত হয়েছে; আবার চেষ্টা করুন।');
+  status('Jupiter V2 Quote আনা হচ্ছে...');
+  const o=await order(p,false);
+  if(seq!==quoteSeq||fingerprint()!==p.fingerprint)throw Error('Quote আসার সময় ইনপুট পরিবর্তিত হয়েছে।');
+  const d=mode==='buy'?(await getMint(p.mint)).decimals:9;
+  if(fingerprint()!==p.fingerprint)throw Error('Quote যাচাইয়ের সময় ইনপুট পরিবর্তিত হয়েছে।');
+  currentQuote={fingerprint:p.fingerprint,order:o};
+  quoteDisplay(o,d);
+  status('Quote পাওয়া গেছে। Swap চাপলে নতুন Order তৈরি হবে।');
+ }catch(e){invalidate();status(e.message,true);}
+ finally{busy=false;buttons(false);}
+}
+function toB64(bytes){
+ let s='';
+ for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));
+ return btoa(s);
+}
+async function sign(tx){
+ if(!provider||typeof provider.signTransaction!=='function')throw Error('Wallet Transaction Sign সমর্থন করছে না।');
+ const raw=Uint8Array.from(atob(tx),c=>c.charCodeAt(0));
+ const v=solanaWeb3.VersionedTransaction.deserialize(raw);
+ const signed=await provider.signTransaction(v);
+ return toB64(signed.serialize());
+}
+async function swap(){
+ if(busy)return;
+ busy=true;buttons(true);
+ try{
+  const p=await params(true);
+  if(fingerprint()!==p.fingerprint)throw Error('ইনপুট পরিবর্তিত হয়েছে।');
+  status('১/৩: নতুন Swap Order তৈরি হচ্ছে...');
+  const o=await order(p,true);
+  if(fingerprint()!==p.fingerprint)throw Error('Order তৈরির সময় ইনপুট পরিবর্তিত হয়েছে; বাতিল।');
+  if(typeof o.transaction!=='string'||!o.transaction||typeof o.requestId!=='string'||!o.requestId)
+   throw Error(o.error||'Order-এ transaction/requestId নেই।');
+  if(usedIds.has(o.requestId))throw Error('Duplicate requestId; নিরাপত্তার জন্য বন্ধ করা হয়েছে।');
+  const signed=await sign(o.transaction);
+  if(fingerprint()!==p.fingerprint)throw Error('Sign করার সময় ইনপুট বদলেছে; Execute বাতিল।');
+  usedIds.add(o.requestId);
+  status('৩/৩: Jupiter Execute চলছে...');
+  let e;
+  try{
+   e=await apiPost('/api/execute',{signedTransaction:signed,requestId:o.requestId},65000);
+  }catch(err){
+   status('Execute response পাওয়া যায়নি। Transaction সফল/ব্যর্থ নিশ্চিত নয়। Wallet activity ও Signature যাচাই করুন। '+err.message,true);
+   return;
+  }
+  if(e.status==='Success'){
+   status('Jupiter Execute সফল জানিয়েছে। তবে Referral Fee-এর প্রকৃত On-chain receipt এখনো আলাদাভাবে যাচাই করা হয়নি।',true,e.signature||null);
+   await readBalances();
+  }else{
+   status(`Jupiter Execute status: ${e.status||'unknown'}। Transaction signature থাকলে অন-চেইন অবস্থা যাচাই করুন।`,true,e.signature||null);
+   await readBalances();
+  }
+ }catch(e){status(e.message||'Swap করা যায়নি।',true);}
+ finally{busy=false;buttons(false);}
+}
+
+ui.wallet.addEventListener('click',walletAction);
+ui.buy.addEventListener('click',()=>setMode('buy'));
+ui.sell.addEventListener('click',()=>setMode('sell'));
+
+ui.clear.addEventListener('click',()=>{
+ ui.mint.value='';mintSeq++;tokenInfo=null;invalidate();
+ ui.mintHint.textContent='Verify Mint carefully';
+ scheduleBalance();
+});
+ui.mint.addEventListener('input',()=>{
+ mintSeq++;tokenInfo=null;invalidate();
+ ui.mintHint.textContent='Mint যাচাই অপেক্ষমাণ';
+ scheduleBalance();
+});
+ui.amount.addEventListener('input',()=>invalidate());
+
+document.querySelectorAll('.slip-btn').forEach(b=>{
+ b.addEventListener('click',()=>{
+  document.querySelectorAll('.slip-btn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');slippage=Number(b.dataset.slip);invalidate();
+ });
+});
+document.querySelectorAll('.speed-btn').forEach(b=>{
+ b.addEventListener('click',()=>{
+  document.querySelectorAll('.speed-btn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');speed=b.dataset.speed;invalidate();
+ });
+});
+
+ui.quote.addEventListener('click',quote);
+ui.swap.addEventListener('click',swap);
+
+if(window.phantom?.solana?.on){
+ window.phantom.solana.on('disconnect',()=>{
+  wallet=null;provider=null;solLamports=null;tokenInfo=null;
+  invalidate();paint();
+ });
+ window.phantom.solana.on('accountChanged',key=>{
+  wallet=key?.toString?.()||null;
+  solLamports=null;tokenInfo=null;invalidate();paint();
+  if(wallet)readBalances();
+ });
+}
+paint();
+</script>
+</body>
+</html>
